@@ -1,5 +1,5 @@
 import express from 'express';
-import { validate } from '@tma.js/init-data';
+import { validate } from '@tma.js/init-data-node';
 import pg from 'pg';
 
 const app = express();
