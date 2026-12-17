@@ -5,12 +5,18 @@ import pg from 'pg';
 const app = express();
 app.use(express.json());
 
+import service from './src/service.ts';
+
+// 数据库连接：从 service.load().db.url 拿，不是 process.env
+const { db } = service.load();
 const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: db.url,
+  max: 1,
+  idleTimeoutMillis: 10000,
   ssl: { rejectUnauthorized: false }
 });
 
-const BOT_TOKEN = process.env.BOT_TOKEN;
+const BOT_TOKEN = service.input().botToken.expose();
 
 async function initDb() {
   await pool.query(`
@@ -76,6 +82,7 @@ async function authMiddleware(req, res, next) {
     res.locals.firstName = initData.user.first_name;
     next();
   } catch (e) {
+    console.error('initData validation failed:', e.message || e);
     return res.status(401).json({ error: 'Invalid init data' });
   }
 }
@@ -115,10 +122,11 @@ app.post('/api/checkin', authMiddleware, async (req, res) => {
   }
 });
 
-const port = process.env.PORT || 10000;
 initDb()
   .then(() => {
-    app.listen(port, '0.0.0.0', () => console.log(`Listening on ${port}`));
+    app.listen(service.port(), '0.0.0.0', () => {
+      console.log(`Listening on ${service.port()}`);
+    });
   })
   .catch(err => {
     console.error('DB init failed:', err);
